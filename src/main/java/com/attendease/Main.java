@@ -1,5 +1,7 @@
 package com.attendease;
 
+import com.attendease.dao.ActivityLogDao;
+import com.attendease.dao.AttendanceDao;
 import com.attendease.dao.DatabaseInitializer;
 import com.attendease.dao.UserDao;
 import com.attendease.ui.Authentication;
@@ -12,8 +14,10 @@ public class Main {
 
         Scanner scanner = new Scanner(System.in);
         UserDao userDao = new UserDao();
+        ActivityLogDao activityLogDao = new ActivityLogDao();
+        AttendanceDao attendanceDao = new AttendanceDao();
 
-        Authentication authentication = new Authentication(userDao, scanner);
+        Authentication authentication = new Authentication(userDao, activityLogDao, attendanceDao, scanner);
         authentication.start();
     }
 }

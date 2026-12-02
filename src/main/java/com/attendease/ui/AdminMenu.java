@@ -1,6 +1,8 @@
 package com.attendease.ui;
 
+import com.attendease.dao.ActivityLogDao;
 import com.attendease.dao.UserDao;
+import com.attendease.model.ActivityLog;
 import com.attendease.model.User;
 import java.util.List;
 import java.util.Scanner;
@@ -10,11 +12,13 @@ public class AdminMenu {
     private static final List<String> VALID_STATUSES = List.of("APPROVED", "PENDING");
 
     private final UserDao userDao;
+    private final ActivityLogDao activityLogDao;
     private final Scanner scanner;
     private final User currentAdmin;
 
-    public AdminMenu(UserDao userDao, Scanner scanner, User currentAdmin) {
+    public AdminMenu(UserDao userDao, ActivityLogDao activityLogDao, Scanner scanner, User currentAdmin) {
         this.userDao = userDao;
+        this.activityLogDao = activityLogDao;
         this.scanner = scanner;
         this.currentAdmin = currentAdmin;
     }
@@ -26,7 +30,8 @@ public class AdminMenu {
             System.out.println("2. View Pending Registrations");
             System.out.println("3. Approve User Account");
             System.out.println("4. Update User Role and Status");
-            System.out.println("5. Logout");
+            System.out.println("5. View System Audit Logs");
+            System.out.println("6. Logout");
 
             int choice = readIntInput("Select an option: ");
             switch (choice) {
@@ -34,11 +39,13 @@ public class AdminMenu {
                 case 2 -> viewPendingUsers();
                 case 3 -> handleApproveUser();
                 case 4 -> handleUpdateUser();
-                case 5 -> {
+                case 5 -> viewAuditLogsMenu();
+                case 6 -> {
+                    activityLogDao.logAction(currentAdmin.getId(), "USER_LOGOUT", "Admin " + currentAdmin.getUsername() + " logged out");
                     System.out.println("Logging out of Administrator Menu...");
                     return;
                 }
-                default -> System.out.println("Invalid option. Please select 1-5.");
+                default -> System.out.println("Invalid option. Please select 1-6.");
             }
         }
     }
@@ -80,6 +87,11 @@ public class AdminMenu {
 
         boolean approved = userDao.approveUser(targetId);
         if (approved) {
+            activityLogDao.logAction(
+                    currentAdmin.getId(),
+                    "USER_APPROVED",
+                    "Admin " + currentAdmin.getId() + " approved account for User ID " + targetId
+            );
             System.out.println("Success! User ID " + targetId + " has been APPROVED.");
         } else {
             System.out.println("Failed to approve User ID " + targetId + ".");
@@ -130,10 +142,67 @@ public class AdminMenu {
 
         boolean updated = userDao.updateUserRoleAndStatus(targetUserId, newRole, newStatus);
         if (updated) {
+            activityLogDao.logAction(
+                    currentAdmin.getId(),
+                    "USER_UPDATED",
+                    "Admin " + currentAdmin.getId() + " changed role of User " + targetUserId + " to " + newRole + " (" + newStatus + ")"
+            );
             System.out.println("Success! User ID " + targetUserId + " (" + targetUser.getUsername() +
                     ") updated to Role: " + newRole + ", Status: " + newStatus + ".");
         } else {
             System.out.println("Failed to update User ID " + targetUserId + ".");
+        }
+    }
+
+    private void viewAuditLogsMenu() {
+        while (true) {
+            System.out.println("\n=== System Audit Logs ===");
+            System.out.println("1. View All System Logs");
+            System.out.println("2. Filter Logs by User ID");
+            System.out.println("3. Clear Historical Logs");
+            System.out.println("4. Back to Admin Menu");
+
+            int choice = readIntInput("Select an option: ");
+            switch (choice) {
+                case 1 -> {
+                    System.out.println("\n--- All System Audit Logs ---");
+                    printAuditLogTable(activityLogDao.getAllLogs());
+                }
+                case 2 -> {
+                    int filterUserId = readIntInput("Enter User ID to filter (or 0 to cancel): ");
+                    if (filterUserId == 0) {
+                        System.out.println("Filter cancelled.");
+                    } else {
+                        System.out.println("\n--- Audit Logs for User ID: " + filterUserId + " ---");
+                        printAuditLogTable(activityLogDao.getLogsByUserId(filterUserId));
+                    }
+                }
+                case 3 -> handleClearLogs();
+                case 4 -> {
+                    return;
+                }
+                default -> System.out.println("Invalid option. Please select 1-4.");
+            }
+        }
+    }
+
+    private void handleClearLogs() {
+        System.out.print("Are you sure you want to clear all historical audit logs? (YES to confirm): ");
+        String confirm = scanner.nextLine().trim();
+        if (!"YES".equalsIgnoreCase(confirm)) {
+            System.out.println("Clear operation cancelled.");
+            return;
+        }
+
+        if (activityLogDao.clearLogs()) {
+            activityLogDao.logAction(
+                    currentAdmin.getId(),
+                    "LOGS_CLEARED",
+                    "Admin " + currentAdmin.getId() + " cleared historical audit logs"
+            );
+            System.out.println("Historical audit logs cleared successfully.");
+        } else {
+            System.out.println("Failed to clear historical logs.");
         }
     }
 
@@ -198,6 +267,34 @@ public class AdminMenu {
                     truncate(u.getUsername(), 15),
                     truncate(u.getRoles(), 12),
                     truncate(u.getStatus(), 10)
+            );
+        }
+
+        System.out.println(border);
+    }
+
+    private void printAuditLogTable(List<ActivityLog> logs) {
+        if (logs == null || logs.isEmpty()) {
+            System.out.println("No audit log records found.");
+            return;
+        }
+
+        String border = "+-------+----------+--------------------+-------------------------------------+----------------------+";
+        String headerFormat = "| %-5s | %-8s | %-18s | %-35s | %-20s |%n";
+        String rowFormat = "| %-5d | %-8d | %-18s | %-35s | %-20s |%n";
+
+        System.out.println(border);
+        System.out.printf(headerFormat, "ID", "USER_ID", "ACTION_TYPE", "DESCRIPTION", "TIMESTAMP");
+        System.out.println(border);
+
+        for (ActivityLog log : logs) {
+            System.out.printf(
+                    rowFormat,
+                    log.getId(),
+                    log.getUserId(),
+                    truncate(log.getActionType(), 18),
+                    truncate(log.getDescription(), 35),
+                    truncate(log.getTimestamp(), 20)
             );
         }
 

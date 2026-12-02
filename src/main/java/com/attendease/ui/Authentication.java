@@ -1,5 +1,7 @@
 package com.attendease.ui;
 
+import com.attendease.dao.ActivityLogDao;
+import com.attendease.dao.AttendanceDao;
 import com.attendease.dao.UserDao;
 import com.attendease.model.User;
 import java.util.List;
@@ -11,10 +13,14 @@ public class Authentication {
     );
 
     private final UserDao userDao;
+    private final ActivityLogDao activityLogDao;
+    private final AttendanceDao attendanceDao;
     private final Scanner scanner;
 
-    public Authentication(UserDao userDao, Scanner scanner) {
+    public Authentication(UserDao userDao, ActivityLogDao activityLogDao, AttendanceDao attendanceDao, Scanner scanner) {
         this.userDao = userDao;
+        this.activityLogDao = activityLogDao;
+        this.attendanceDao = attendanceDao;
         this.scanner = scanner;
     }
 
@@ -61,6 +67,7 @@ public class Authentication {
             return;
         }
 
+        activityLogDao.logAction(user.getId(), "USER_LOGIN", "User " + user.getUsername() + " logged into the system");
         routeByRole(user);
     }
 
@@ -83,8 +90,9 @@ public class Authentication {
             return;
         }
 
-        boolean created = userDao.registerUser(username, password, fullName, role);
-        if (created) {
+        int newUserId = userDao.registerUser(username, password, fullName, role);
+        if (newUserId > 0) {
+            activityLogDao.logAction(newUserId, "USER_REGISTERED", "New " + role + " account registered: " + username);
             System.out.println("Registration successful! Account created with status: PENDING");
         } else {
             System.out.println("Registration failed. Username may already exist.");
@@ -117,9 +125,9 @@ public class Authentication {
     private void routeByRole(User user) {
         String role = user.getRoles() == null ? "" : user.getRoles().trim().toUpperCase();
         switch (role) {
-            case "ADMIN" -> new AdminMenu(userDao, scanner, user).show();
-            case "TEACHER" -> new TeacherMenu(userDao, scanner, user).show();
-            case "STUDENT" -> new StudentMenu(userDao, scanner, user).show();
+            case "ADMIN" -> new AdminMenu(userDao, activityLogDao, scanner, user).show();
+            case "TEACHER" -> new TeacherMenu(userDao, attendanceDao, activityLogDao, scanner, user).show();
+            case "STUDENT" -> new StudentMenu(userDao, activityLogDao, scanner, user).show();
             default -> System.out.println("Unrecognized role: " + role);
         }
     }

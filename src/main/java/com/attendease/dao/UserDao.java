@@ -5,25 +5,33 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
 public class UserDao {
 
-    public boolean registerUser(String username, String password, String fullName, String role) {
+    public int registerUser(String username, String password, String fullName, String role) {
         String sql = "INSERT INTO users (username, password, roles, full_name, status) VALUES (?, ?, ?, ?, ?)";
         try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+             PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, username);
             ps.setString(2, password);
             ps.setString(3, role.toUpperCase());
             ps.setString(4, fullName);
             ps.setString(5, "PENDING");
-            return ps.executeUpdate() > 0;
+            int affected = ps.executeUpdate();
+            if (affected > 0) {
+                try (ResultSet keys = ps.getGeneratedKeys()) {
+                    if (keys.next()) {
+                        return keys.getInt(1);
+                    }
+                }
+            }
         } catch (SQLException e) {
             System.err.println("[DAO] Registration failed: " + e.getMessage());
-            return false;
         }
+        return -1;
     }
 
     public User authenticate(String username, String password) {

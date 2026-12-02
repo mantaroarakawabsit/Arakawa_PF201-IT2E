@@ -46,12 +46,11 @@ public class DatabaseInitializer {
 
         String createActivityLogsSql = """
                 CREATE TABLE IF NOT EXISTS activity_logs (
-                    log_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
                     user_id INTEGER NOT NULL,
-                    action TEXT NOT NULL,
-                    table_affected TEXT NOT NULL,
-                    record_id INTEGER,
-                    log_datetime TEXT NOT NULL,
+                    action_type TEXT NOT NULL,
+                    description TEXT NOT NULL,
+                    timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
                     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
                 );
                 """;
