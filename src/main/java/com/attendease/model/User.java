@@ -1,31 +1,35 @@
 package com.attendease.model;
 
 public class User {
-    private int userId;
+    private int id;
     private String username;
     private String password;
-    private String role;
+    private String roles;
     private String fullName;
     private String status;
 
     public User() {
     }
 
-    public User(int userId, String username, String password, String role, String fullName, String status) {
-        this.userId = userId;
+    public User(int id, String username, String password, String roles, String fullName, String status) {
+        this.id = id;
         this.username = username;
         this.password = password;
-        this.role = role;
+        this.roles = roles;
         this.fullName = fullName;
         this.status = status;
     }
 
-    public int getUserId() {
-        return userId;
+    public int id() {
+        return id;
     }
 
-    public void setUserId(int userId) {
-        this.userId = userId;
+    public int getId() {
+        return id;
+    }
+
+    public void setId(int id) {
+        this.id = id;
     }
 
     public String getUsername() {
@@ -44,12 +48,20 @@ public class User {
         this.password = password;
     }
 
+    public String getRoles() {
+        return roles;
+    }
+
+    public void setRoles(String roles) {
+        this.roles = roles;
+    }
+
     public String getRole() {
-        return role;
+        return roles;
     }
 
     public void setRole(String role) {
-        this.role = role;
+        this.roles = role;
     }
 
     public String getFullName() {
@@ -70,7 +82,7 @@ public class User {
 
     @Override
     public String toString() {
-        return "User{userId=" + userId + ", username='" + username + "', fullName='" + fullName +
-                "', role='" + role + "', status='" + status + "'}";
+        return "User{id=" + id + ", username='" + username + "', fullName='" + fullName +
+                "', roles='" + roles + "', status='" + status + "'}";
     }
 }

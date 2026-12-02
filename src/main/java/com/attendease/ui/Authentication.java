@@ -115,7 +115,7 @@ public class Authentication {
     }
 
     private void routeByRole(User user) {
-        String role = user.getRole() == null ? "" : user.getRole().trim().toUpperCase();
+        String role = user.getRoles() == null ? "" : user.getRoles().trim().toUpperCase();
         switch (role) {
             case "ADMIN" -> new AdminMenu(userDao, scanner, user).show();
             case "TEACHER" -> new TeacherMenu(userDao, scanner, user).show();

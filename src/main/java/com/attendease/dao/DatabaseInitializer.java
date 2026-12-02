@@ -1,6 +1,8 @@
 package com.attendease.dao;
 
 import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 
@@ -9,10 +11,10 @@ public class DatabaseInitializer {
     public void initialize() {
         String createUsersSql = """
                 CREATE TABLE IF NOT EXISTS users (
-                    user_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
                     username TEXT NOT NULL UNIQUE,
                     password TEXT NOT NULL,
-                    role TEXT NOT NULL,
+                    roles TEXT NOT NULL,
                     full_name TEXT NOT NULL,
                     status TEXT NOT NULL DEFAULT 'PENDING'
                 );
@@ -38,7 +40,7 @@ public class DatabaseInitializer {
                     status TEXT NOT NULL,
                     remarks TEXT,
                     FOREIGN KEY (student_id) REFERENCES students(student_id) ON DELETE CASCADE,
-                    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE RESTRICT
+                    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE RESTRICT
                 );
                 """;
 
@@ -50,7 +52,7 @@ public class DatabaseInitializer {
                     table_affected TEXT NOT NULL,
                     record_id INTEGER,
                     log_datetime TEXT NOT NULL,
-                    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+                    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
                 );
                 """;
 
@@ -61,9 +63,30 @@ public class DatabaseInitializer {
             stmt.execute(createStudentsSql);
             stmt.execute(createAttendanceSql);
             stmt.execute(createActivityLogsSql);
-            System.out.println("[DB] AttendEase database initialized (PRAGMA foreign_keys = ON).");
+            seedDefaultAdmin(conn);
+            System.out.println("[DB] Database initialized (students.db, PRAGMA foreign_keys = ON).");
         } catch (SQLException e) {
             throw new IllegalStateException("Failed to initialize database", e);
+        }
+    }
+
+    private void seedDefaultAdmin(Connection conn) throws SQLException {
+        String checkSql = "SELECT COUNT(*) FROM users WHERE roles = ?";
+        try (PreparedStatement checkPs = conn.prepareStatement(checkSql)) {
+            checkPs.setString(1, "ADMIN");
+            try (ResultSet rs = checkPs.executeQuery()) {
+                if (rs.next() && rs.getInt(1) == 0) {
+                    String insertSql = "INSERT INTO users (username, password, roles, full_name, status) VALUES (?, ?, ?, ?, ?)";
+                    try (PreparedStatement insertPs = conn.prepareStatement(insertSql)) {
+                        insertPs.setString(1, "admin");
+                        insertPs.setString(2, "admin123");
+                        insertPs.setString(3, "ADMIN");
+                        insertPs.setString(4, "System Administrator");
+                        insertPs.setString(5, "APPROVED");
+                        insertPs.executeUpdate();
+                    }
+                }
+            }
         }
     }
 }

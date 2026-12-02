@@ -6,7 +6,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 
 public class DatabaseConnection {
-    private static final String JDBC_URL = "jdbc:sqlite:attendease.db";
+    private static final String JDBC_URL = "jdbc:sqlite:students.db";
 
     private DatabaseConnection() {
     }
